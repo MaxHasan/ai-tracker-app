@@ -6,7 +6,8 @@ import { supabase } from '../lib/supabase';
 import { dailyRollup, localDateKey, type DayRow } from '../lib/rollup';
 import type { Child, Diaper, Feed, Growth, Pump, Sleep } from '../lib/types';
 import {
-  COLORS, DIRECT_FEED_MEAN_KENT, DIRECT_ML_PER_FEED, directMlPerFeed, targetMlPerKg,
+  COLORS, DIRECT_FEED_MEAN_KENT, DIRECT_ML_PER_FEED, SHORT_FEED_MIN, directMlPerFeed,
+  feedFraction, targetMlPerKg,
 } from '../lib/types';
 
 interface Data {
@@ -40,7 +41,9 @@ export default function Dashboard({ child }: { child: Child }) {
     const ebm24 = ml((f) => f.delivery === 'bottle' && f.substance === 'breast_milk');
     const ageNow = (Date.now() - +new Date(child.dob)) / 86400000;
     const directEst24 =
-      f24.filter((f) => f.delivery === 'breast').length * directMlPerFeed(ageNow);
+      f24
+        .filter((f) => f.delivery === 'breast')
+        .reduce((a, f) => a + feedFraction(f.duration_min), 0) * directMlPerFeed(ageNow);
     const total24 = formula24 + ebm24 + directEst24;
 
     setData({
@@ -115,19 +118,22 @@ export default function Dashboard({ child }: { child: Child }) {
           value={formulaPct24 === null ? '—' : `${formulaPct24}%`}
           sub={`7-day ${f7 ?? '—'}% · all-time ${fAll ?? '—'}%`} />
         <Kpi label="Diapers today" value={`${today.wet} 💧 / ${today.dirty} 💩`}
-          sub="target ≥6 wet · ≥3 dirty / day"
-          warn={today.wet < Math.floor(6 * dayFrac) || today.dirty < Math.floor(3 * dayFrac)} />
+          sub="target ≥6 wet / day"
+          warn={today.wet < Math.floor(6 * dayFrac)} />
         <Kpi label="Pumped (last 24h)" value={`${pumped24} mL`}
           sub={`7-day ${pumped7} mL`} />
       </div>
       <p className="-mt-2 px-1 text-[11px] text-slate-400">
         Intake &amp; diapers count the calendar day (warnings scale with the time
-        of day); formula % and pumped are rolling 24-hour windows. Diaper targets
-        are the newborn adequacy guide, applicable after ~day 5.
+        of day); formula % and pumped are rolling 24-hour windows. Wet-diaper
+        target is the newborn hydration guide, applicable after ~day 5. Stool
+        frequency isn't flagged — it varies widely past the first ~6 weeks
+        (once a day or less is normal, especially breastfed) and no longer
+        indicates intake.
       </p>
 
       <ChartCard title="Daily intake by source vs target"
-        note={`Pink = modeled direct-breast estimate (${DIRECT_ML_PER_FEED} mL/feed once established, ramped down over days 0–14 for colostrum/transition; ±40%): direct intake can't be measured. Basis: Kent et al. 2006, mean ${DIRECT_FEED_MEAN_KENT} mL/feed. Target ramps 60→150 mL/kg over week 1.`}>
+        note={`Pink = modeled direct-breast estimate (${DIRECT_ML_PER_FEED} mL/feed once established, ramped down over days 0–14 for colostrum/transition; ±40%): direct intake can't be measured. Basis: Kent et al. 2006, mean ${DIRECT_FEED_MEAN_KENT} mL/feed. Time at the breast does not scale the estimate — transfer is front-loaded — except that feeds under ${SHORT_FEED_MIN} min count as partial. Target ramps 60→150 mL/kg over week 1.`}>
         <ComposedChart data={chart} margin={{ top: 4, right: 4, left: -18, bottom: 0 }}>
           <XAxis dataKey="day" fontSize={10} tickMargin={4} />
           <YAxis fontSize={10} />
