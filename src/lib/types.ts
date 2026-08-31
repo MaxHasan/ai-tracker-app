@@ -122,3 +122,19 @@ export function directMlPerFeed(ageDays: number): number {
   }
   return Math.round(DIRECT_ML_PER_FEED * frac);
 }
+
+// Duration deliberately does NOT scale the estimate (see above): a feed removes
+// ~67% of the milk AVAILABLE in the breast, near-independent of time spent, so
+// an 8-minute and a 40-minute session both score one feed. The one exception is
+// the very short tail. The first milk ejection lands ~1 min after suckling
+// starts and a feed averages ~3 ejections, so a sub-5-minute session physically
+// cannot have captured a full feed. Below the threshold we prorate.
+export const SHORT_FEED_MIN = 5;
+
+/** Feed-equivalents for one session: 1 at or above the threshold, prorated below. */
+export function feedFraction(durationMin: number | null | undefined): number {
+  // No duration recorded → assume a typical feed rather than penalise a logging
+  // gap. An explicit 0 is a real signal (aborted latch) and scores 0.
+  if (durationMin == null) return 1;
+  return Math.min(1, Math.max(0, durationMin) / SHORT_FEED_MIN);
+}

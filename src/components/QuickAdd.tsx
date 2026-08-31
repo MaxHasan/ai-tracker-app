@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import type { BreastSide, FeedSubstance } from '../lib/types';
+import { SHORT_FEED_MIN } from '../lib/types';
 import NotebookImport from './NotebookImport';
 
 /** 3am-friendly logging: the common actions are ≤2 taps; every module can
@@ -30,7 +31,8 @@ export default function QuickAdd({ childId }: { childId: string }) {
       <NotebookImport childId={childId} />
       <p className="pb-2 text-center text-xs text-slate-400">
         Direct-breast volume is a modeled per-feed estimate (age-ramped) — just
-        log the session; minutes don't change the estimate.
+        log the session. Minutes don't change the estimate, except that feeds
+        under {SHORT_FEED_MIN} min count as partial.
       </p>
     </div>
   );

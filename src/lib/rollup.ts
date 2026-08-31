@@ -1,9 +1,10 @@
 import type { Diaper, Feed, Growth, Pump, Sleep } from './types';
-import { directMlPerFeed, targetMlPerKg } from './types';
+import { directMlPerFeed, feedFraction, targetMlPerKg } from './types';
 
 export interface DayRow {
   date: string; // yyyy-mm-dd, local
   directFeeds: number;
+  directFeedEquiv: number; // directFeeds with sub-threshold sessions prorated
   directMin: number;
   directEstMl: number;
   ebmMl: number;
@@ -55,7 +56,7 @@ export function dailyRollup(args: {
     const key = localDateKey(d.toISOString());
     const w = weightOn(key, args.growth, args.birthWeightG);
     days.set(key, {
-      date: key, directFeeds: 0, directMin: 0, directEstMl: 0, ebmMl: 0,
+      date: key, directFeeds: 0, directFeedEquiv: 0, directMin: 0, directEstMl: 0, ebmMl: 0,
       formulaMl: 0, bottleMl: 0, totalEstMl: 0, wet: 0, dirty: 0, sleepMin: 0,
       pumpedMl: 0, pumpedLeftMl: 0, pumpedRightMl: 0, weightG: w,
       targetMl: w ? Math.round((w / 1000) * targetMlPerKg(ageOn(key))) : null,
@@ -68,6 +69,7 @@ export function dailyRollup(args: {
     if (!d) continue;
     if (f.delivery === 'breast') {
       d.directFeeds += 1;
+      d.directFeedEquiv += feedFraction(f.duration_min);
       d.directMin += f.duration_min ?? 0;
     } else if (f.substance === 'formula') d.formulaMl += f.volume_ml ?? 0;
     else d.ebmMl += f.volume_ml ?? 0;
@@ -103,8 +105,9 @@ export function dailyRollup(args: {
 
   for (const d of days.values()) {
     // Per-feed estimate (Kent 2006), age-ramped for the colostrum/transition
-    // period; duration is a poor linear predictor at any age.
-    d.directEstMl = Math.round(d.directFeeds * directMlPerFeed(ageOn(d.date)));
+    // period; duration is a poor linear predictor at any age, so it only enters
+    // via the short-feed proration baked into directFeedEquiv.
+    d.directEstMl = Math.round(d.directFeedEquiv * directMlPerFeed(ageOn(d.date)));
     d.bottleMl = d.ebmMl + d.formulaMl;
     d.totalEstMl = d.directEstMl + d.bottleMl;
   }
