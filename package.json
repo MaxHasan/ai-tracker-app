@@ -32,16 +32,32 @@
   },
   "overrides": {
     "@vercel/node": {
-      "undici": "^6.27.0",
+      "undici": "^6.28.0",
       "path-to-regexp": "^6.3.0"
     },
     "@vercel/python-analysis": {
-      "js-yaml": "^4.2.0",
+      "js-yaml": "^4.3.1",
       "minimatch": "^10.2.3",
       "smol-toml": "^1.6.1"
     },
     "@vercel/static-config": {
-      "ajv": "^8.18.0"
+      "ajv": "^8.18.0",
+      "fast-uri": "^3.1.5"
+    },
+    "ts-morph": {
+      "minimatch": {
+        "brace-expansion": "^1.1.16"
+      }
+    },
+    "jake": {
+      "filelist": {
+        "minimatch": {
+          "brace-expansion": "^2.1.2"
+        }
+      }
+    },
+    "vite": {
+      "postcss": "^8.5.23"
     }
   }
 }
